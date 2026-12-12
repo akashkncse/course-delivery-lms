@@ -1,151 +1,68 @@
-import { put, del } from "@vercel/blob";
+import { del } from "@vercel/blob";
+import { handleUpload } from "@vercel/blob/client";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import { getSession } from "@/lib/auth";
-import { NextRequest, NextResponse } from "next/server";
+import { localStorageEnabled } from "@/lib/config";
+import { uploadPolicy } from "@/lib/uploads";
 
-const IMAGE_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-  "image/svg+xml",
-];
+const error = (message: string, status = 400) => Response.json({ error: message }, { status });
 
-const DOCUMENT_TYPES = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/plain",
-];
+export async function GET() {
+  const session = await getSession();
+  if (!session) return error("Unauthorized", 401);
+  return Response.json({ local: localStorageEnabled(), userId: session.user.id });
+}
 
-const ALL_ALLOWED_TYPES = [...IMAGE_TYPES, ...DOCUMENT_TYPES];
-
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
-const MAX_DOCUMENT_SIZE = 25 * 1024 * 1024; // 25 MB
-
-export async function POST(request: NextRequest) {
+export async function POST(request: Request) {
+  const session = await getSession();
+  if (!session) return error("Unauthorized", 401);
+  const prefix = session.user.id + "-";
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
-    const folder = (formData.get("folder") as string) || "uploads";
-
-    if (!file) {
-      return NextResponse.json({ error: "No file provided" }, { status: 400 });
-    }
-
-    // Validate file type
-    if (!ALL_ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        {
-          error: `File type "${file.type}" is not allowed. Allowed: images (jpg, png, webp, gif, svg) and documents (pdf, doc, docx, ppt, pptx, xls, xlsx, txt).`,
+    if (!localStorageEnabled()) {
+      const body = await request.json();
+      return Response.json(await handleUpload({
+        body, request,
+        onBeforeGenerateToken: async (name) => {
+          const policy = uploadPolicy(name);
+          if (!policy || !name.startsWith(prefix)) throw new Error("Invalid upload path");
+          return {
+            allowedContentTypes: [policy.type],
+            maximumSizeInBytes: policy.max,
+            addRandomSuffix: false,
+            allowOverwrite: false,
+          };
         },
-        { status: 400 },
-      );
+      }));
     }
-
-    // Validate file size
-    const isImage = IMAGE_TYPES.includes(file.type);
-    const maxSize = isImage ? MAX_IMAGE_SIZE : MAX_DOCUMENT_SIZE;
-    const maxLabel = isImage ? "5MB" : "25MB";
-
-    if (file.size > maxSize) {
-      return NextResponse.json(
-        {
-          error: `File is too large. Maximum size for ${isImage ? "images" : "documents"} is ${maxLabel}.`,
-        },
-        { status: 400 },
-      );
-    }
-
-    // Sanitize filename
-    const originalName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const timestamp = Date.now();
-    const pathname = `${folder}/${timestamp}-${originalName}`;
-
-    // @vercel/blob reads BLOB_READ_WRITE_TOKEN from process.env automatically
-    const blob = await put(pathname, file, {
-      access: "public",
-    });
-
-    return NextResponse.json({
-      url: blob.url,
-      pathname: blob.pathname,
-      contentType: blob.contentType,
-      size: file.size,
-    });
-  } catch (error) {
-    console.error("Upload error:", error);
-
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Upload failed. Please try again.";
-
-    // Surface missing-token errors clearly
-    if (message.includes("BLOB_READ_WRITE_TOKEN")) {
-      return NextResponse.json(
-        {
-          error:
-            "Blob storage is not configured. Set the BLOB_READ_WRITE_TOKEN environment variable.",
-        },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json(
-      { error: "Upload failed. Please try again." },
-      { status: 500 },
-    );
+    const file = (await request.formData()).get("file");
+    if (!(file instanceof File)) return error("File required");
+    const name = prefix + crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
+    const policy = uploadPolicy(name);
+    if (!policy || policy.type !== file.type || file.size > policy.max)
+      return error("Invalid type or size. Images up to 5 MiB and documents up to 25 MiB.");
+    await mkdir(".uploads", { recursive: true });
+    await writeFile(".uploads/" + name, new Uint8Array(await file.arrayBuffer()), { flag: "wx" });
+    return Response.json({ url: "/api/upload/" + name, pathname: name, size: file.size, contentType: file.type });
+  } catch (cause) {
+    console.error("Upload failed", cause);
+    return error("Unable to upload file");
   }
 }
 
-export async function DELETE(request: NextRequest) {
-  try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { url } = await request.json();
-
-    if (!url || typeof url !== "string") {
-      return NextResponse.json(
-        { error: "A valid blob URL is required" },
-        { status: 400 },
-      );
-    }
-
-    // @vercel/blob reads BLOB_READ_WRITE_TOKEN from process.env automatically
+export async function DELETE(request: Request) {
+  const session = await getSession();
+  if (!session) return error("Unauthorized", 401);
+  const { url } = await request.json();
+  if (typeof url !== "string") return error("File URL required");
+  const name = url.split("/").pop()!;
+  if (!uploadPolicy(name) || !name.startsWith(session.user.id + "-")) return error("Forbidden", 403);
+  if (localStorageEnabled()) {
+    if (url !== "/api/upload/" + name) return error("Invalid local URL");
+    await unlink(".uploads/" + name);
+  } else {
+    if (!/^https:\/\/[\w-]+\.public\.blob\.vercel-storage\.com\/[^/]+$/.test(url))
+      return error("Invalid Blob URL");
     await del(url);
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error("Delete error:", error);
-
-    const message =
-      error instanceof Error ? error.message : "Failed to delete file.";
-
-    if (message.includes("BLOB_READ_WRITE_TOKEN")) {
-      return NextResponse.json(
-        {
-          error:
-            "Blob storage is not configured. Set the BLOB_READ_WRITE_TOKEN environment variable.",
-        },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json(
-      { error: "Failed to delete file." },
-      { status: 500 },
-    );
   }
+  return Response.json({ success: true });
 }

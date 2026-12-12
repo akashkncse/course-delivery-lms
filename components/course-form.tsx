@@ -322,7 +322,6 @@ export function CourseForm({ mode, defaultValues }: CourseFormProps) {
               <FileUpload
                 imageOnly
                 maxSizeMB={5}
-                folder="courses"
                 currentUrl={imageUrl || null}
                 onUpload={(url) => setImageUrl(url)}
                 onRemove={() => setImageUrl("")}

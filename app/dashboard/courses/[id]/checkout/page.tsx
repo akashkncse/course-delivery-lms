@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -17,11 +16,9 @@ import {
   ArrowLeft,
   CheckCircle2,
   CreditCard,
-  KeyRound,
   Loader2,
   Lock,
   ShieldCheck,
-  Terminal,
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -139,11 +136,10 @@ export default function TestCheckoutPage({
             <AlertTriangle className="size-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
             <div className="space-y-1">
               <h3 className="font-semibold text-amber-800 dark:text-amber-300">
-                Razorpay is not configured — Test Mode
+                Local test checkout
               </h3>
               <p className="text-sm text-amber-700 dark:text-amber-400">
-                The payment gateway is running in test mode because the
-                Razorpay API keys have not been set up. Clicking
+                Clicking
                 &ldquo;Finish Payment&rdquo; below will simulate a successful
                 payment and enroll you in the course.
               </p>
@@ -151,101 +147,8 @@ export default function TestCheckoutPage({
           </div>
         </div>
 
-        <div className="grid gap-6 lg:grid-cols-5">
-          {/* Left — Setup Instructions */}
-          <Card className="lg:col-span-3">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-base">
-                <KeyRound className="size-4" />
-                Set up Razorpay API Keys
-              </CardTitle>
-              <CardDescription>
-                To enable real payments, add these environment variables to
-                your <code className="text-xs font-mono bg-muted px-1 py-0.5 rounded">.env.local</code> file:
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {/* Env var list */}
-              <div className="rounded-lg border bg-muted/50 overflow-hidden">
-                <div className="flex items-center gap-2 border-b px-3 py-2 bg-muted/80">
-                  <Terminal className="size-3.5 text-muted-foreground" />
-                  <span className="text-xs font-medium text-muted-foreground">
-                    .env.local
-                  </span>
-                </div>
-                <div className="p-3 space-y-2 font-mono text-sm">
-                  <div className="flex items-start gap-2">
-                    <span className="text-muted-foreground select-none">#</span>
-                    <span className="text-muted-foreground">
-                      Get keys from https://dashboard.razorpay.com/app/keys
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-600 dark:text-blue-400">
-                      RAZORPAY_KEY_ID
-                    </span>
-                    <span className="text-muted-foreground">=</span>
-                    <span className="text-green-600 dark:text-green-400">
-                      rzp_test_xxxxxxxxxx
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-600 dark:text-blue-400">
-                      RAZORPAY_KEY_SECRET
-                    </span>
-                    <span className="text-muted-foreground">=</span>
-                    <span className="text-green-600 dark:text-green-400">
-                      your_key_secret_here
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-blue-600 dark:text-blue-400">
-                      NEXT_PUBLIC_RAZORPAY_KEY_ID
-                    </span>
-                    <span className="text-muted-foreground">=</span>
-                    <span className="text-green-600 dark:text-green-400">
-                      rzp_test_xxxxxxxxxx
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Steps */}
-              <div className="space-y-3 text-sm">
-                <h4 className="font-medium">How to get your keys:</h4>
-                <ol className="list-decimal list-inside space-y-1.5 text-muted-foreground">
-                  <li>
-                    Go to{" "}
-                    <a
-                      href="https://dashboard.razorpay.com/app/keys"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary underline underline-offset-2 hover:no-underline"
-                    >
-                      dashboard.razorpay.com/app/keys
-                    </a>
-                  </li>
-                  <li>
-                    Sign in or create a Razorpay account (KYC required)
-                  </li>
-                  <li>
-                    Generate a new key pair (use <strong>Test Mode</strong> for
-                    development)
-                  </li>
-                  <li>
-                    Copy the Key ID and Key Secret into your{" "}
-                    <code className="text-xs font-mono bg-muted px-1 py-0.5 rounded">
-                      .env.local
-                    </code>
-                  </li>
-                  <li>Restart the development server</li>
-                </ol>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Right — Order Summary & Finish Payment */}
-          <Card className="lg:col-span-2">
+        <div>
+          <Card>
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
                 <CreditCard className="size-4" />

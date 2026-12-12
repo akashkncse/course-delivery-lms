@@ -1,3 +1,5 @@
+import { localStorageEnabled } from "@/lib/config";
+import { uploadPolicy } from "@/lib/uploads";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { getSession } from "@/lib/auth";
@@ -91,7 +93,9 @@ export async function PATCH(request: NextRequest) {
         }
         // Basic URL validation
         try {
-          new URL(avatarUrl);
+          const local = localStorageEnabled() && avatarUrl.startsWith("/api/upload/") &&
+            uploadPolicy(avatarUrl.slice("/api/upload/".length));
+          if (!local) new URL(avatarUrl);
         } catch {
           return NextResponse.json(
             { error: "Avatar URL must be a valid URL" },

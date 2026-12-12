@@ -1,3 +1,4 @@
+import { paymentProvider } from "@/lib/config";
 import { db } from "@/lib/db";
 import { courses, enrollments, payments, siteSettings } from "@/lib/db/schema";
 import { getSession } from "@/lib/auth";
@@ -34,7 +35,11 @@ export async function POST(request: Request) {
     }
 
     // Determine if Razorpay is configured
-    const isTestMode = !RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET;
+    const provider = paymentProvider();
+    if (provider === "disabled") {
+      return NextResponse.json({ error: "Payments are disabled" }, { status: 503 });
+    }
+    const isTestMode = provider === "mock";
 
     // Fetch the course
     const [course] = await db
@@ -101,10 +106,6 @@ export async function POST(request: Request) {
     const amountInSmallestUnit = toSmallestUnit(priceNum, currency);
 
     if (isTestMode) {
-      // ── TEST MODE ──────────────────────────────────────────────
-      // Razorpay keys are not configured. Create a mock order so
-      // the user can still demo the payment flow via the test
-      // checkout page.
       const mockOrderId = `test_order_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
 
       // Insert a pending payment row with the mock order ID

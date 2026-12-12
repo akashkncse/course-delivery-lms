@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { courses, users, quizzes, enrollments } from "@/lib/db/schema";
-import { eq, count, sql } from "drizzle-orm";
+import { eq, count } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 export async function GET() {

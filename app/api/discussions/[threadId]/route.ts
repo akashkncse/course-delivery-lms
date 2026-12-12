@@ -5,7 +5,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { getSession } from "@/lib/auth";
-import { eq, desc, asc } from "drizzle-orm";
+import { eq, asc } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 // GET /api/discussions/[threadId] — get a single thread with its replies

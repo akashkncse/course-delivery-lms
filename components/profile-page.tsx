@@ -412,7 +412,6 @@ export function ProfilePage() {
             <FileUpload
               imageOnly
               maxSizeMB={5}
-              folder="avatars"
               currentUrl={avatarValue || null}
               onUpload={(url) => {
                 setAvatarValue(url);

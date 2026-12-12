@@ -1,11 +1,15 @@
 import nodemailer from "nodemailer";
 
+const port = Number(process.env.SMTP_PORT || 465);
 const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: process.env.SMTP_EMAIL,
+  host: process.env.SMTP_HOST || "smtp.gmail.com",
+  port,
+  secure: port === 465,
+  requireTLS: !!process.env.SMTP_PASSWORD && port !== 465,
+  auth: process.env.SMTP_PASSWORD ? {
+    user: process.env.SMTP_USER || process.env.SMTP_EMAIL,
     pass: process.env.SMTP_PASSWORD,
-  },
+  } : undefined,
 });
 
 export async function sendOtpEmail(

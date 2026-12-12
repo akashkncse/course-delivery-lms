@@ -1,5 +1,6 @@
 "use client";
 
+import { upload } from "@vercel/blob/client";
 import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +19,6 @@ interface FileUploadProps {
   /** Max file size in MB */
   maxSizeMB?: number;
   /** Folder path prefix for the uploaded file */
-  folder?: string;
   /** Called with the uploaded blob URL on success */
   onUpload: (url: string) => void;
   /** Called when the file is removed */
@@ -59,7 +59,6 @@ function formatFileSize(bytes: number): string {
 export function FileUpload({
   accept,
   maxSizeMB = 5,
-  folder = "uploads",
   onUpload,
   onRemove,
   currentUrl,
@@ -103,34 +102,24 @@ export function FileUpload({
       setProgress(10);
 
       try {
-        const formData = new FormData();
-        formData.append("file", file);
-        formData.append("folder", folder);
-
-        // Simulate progress since fetch doesn't have built-in progress for uploads
-        const progressInterval = setInterval(() => {
-          setProgress((prev) => {
-            if (prev >= 90) {
-              clearInterval(progressInterval);
-              return 90;
-            }
-            return prev + Math.random() * 15;
+        const config = await fetch("/api/upload");
+        if (!config.ok) throw new Error("Sign in to upload files.");
+        const { local, userId } = await config.json();
+        let data: { url: string };
+        if (local) {
+          const form = new FormData();
+          form.append("file", file);
+          const res = await fetch("/api/upload", { method: "POST", body: form });
+          const result = await res.json();
+          if (!res.ok) throw new Error(result.error);
+          data = result;
+        } else {
+          const name = userId + "-" + crypto.randomUUID() + "." + file.name.split(".").pop()?.toLowerCase();
+          data = await upload(name, file, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
+            onUploadProgress: ({ percentage }) => setProgress(percentage),
           });
-        }, 200);
-
-        const res = await fetch("/api/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        clearInterval(progressInterval);
-
-        const data = await res.json();
-
-        if (!res.ok) {
-          setError(data.error || "Upload failed. Please try again.");
-          setProgress(0);
-          return;
         }
 
         setProgress(100);
@@ -143,14 +132,14 @@ export function FileUpload({
 
         // Reset progress after a brief success indication
         setTimeout(() => setProgress(0), 1500);
-      } catch {
-        setError("Upload failed. Please check your connection and try again.");
+      } catch (error) {
+        setError(error instanceof Error ? error.message : "Upload failed.");
         setProgress(0);
       } finally {
         setUploading(false);
       }
     },
-    [folder, maxSizeMB, imageOnly, onUpload]
+    [maxSizeMB, imageOnly, onUpload]
   );
 
   const handleDrag = useCallback(

@@ -1,3 +1,4 @@
+import { paymentProvider } from "@/lib/config";
 import { db } from "@/lib/db";
 import { courses, enrollments, payments } from "@/lib/db/schema";
 import { getSession } from "@/lib/auth";
@@ -29,16 +30,16 @@ export async function POST(request: Request) {
       );
     }
 
-    const isTestMode =
-      !process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET;
+    const provider = paymentProvider();
+    if (provider === "disabled") {
+      return NextResponse.json({ error: "Payments are disabled" }, { status: 503 });
+    }
+    const isTestMode = provider === "mock";
 
-    if (testMode && isTestMode) {
-      // ── TEST MODE ──────────────────────────────────────────────
-      // Razorpay keys are not configured. Skip HMAC verification
-      // and directly complete the payment + create enrollment so
-      // the user can demo the full payment flow.
-
-      // Fetch our payment record (only needs paymentId + userId match)
+    if (isTestMode !== Boolean(testMode)) {
+      return NextResponse.json({ error: "Invalid checkout mode" }, { status: 400 });
+    }
+    if (isTestMode) {
       const [payment] = await db
         .select()
         .from(payments)
@@ -46,7 +47,7 @@ export async function POST(request: Request) {
           and(eq(payments.id, paymentId), eq(payments.userId, session.user.id)),
         );
 
-      if (!payment) {
+      if (!payment?.razorpayOrderId?.startsWith("test_order_")) {
         return NextResponse.json(
           { error: "Payment record not found" },
           { status: 404 },

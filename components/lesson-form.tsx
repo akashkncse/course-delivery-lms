@@ -321,7 +321,6 @@ export function LessonForm({
                   <FileUpload
                     imageOnly={type === "image"}
                     maxSizeMB={type === "image" ? 5 : 25}
-                    folder={`lessons/${type}s`}
                     currentUrl={fileUrl || null}
                     onUpload={(url) => setFileUrl(url)}
                     onRemove={() => setFileUrl("")}

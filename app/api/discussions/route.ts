@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { discussionThreads, discussionReplies, users } from "@/lib/db/schema";
 import { getSession } from "@/lib/auth";
-import { eq, desc, sql, and } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
 // GET /api/discussions — list all discussion threads (with reply counts & author info)

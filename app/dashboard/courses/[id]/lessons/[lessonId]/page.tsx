@@ -323,7 +323,7 @@ export default function LessonViewerPage({
     } catch {
       // Silently fail — navigation is more important than blocking on this
     }
-  }, [courseId, lessonId, progress?.status, lesson?.title]);
+  }, [courseId, lessonId, progress?.status, lesson]);
 
   // Called when clicking "Next" or "Finish Course"
   // For non-quiz lessons: mark complete, then navigate

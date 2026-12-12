@@ -49,7 +49,7 @@ export async function POST(
     // Handle access rules
     if (course.accessRule === "payment") {
       return NextResponse.json(
-        { error: "Payment required — coming soon" },
+        { error: "Payment required" },
         { status: 402 },
       );
     }

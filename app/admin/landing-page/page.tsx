@@ -444,7 +444,6 @@ export default function SiteSettingsAdmin() {
                 label="Logo"
                 imageOnly
                 maxSizeMB={5}
-                folder="site/logo"
                 currentUrl={logoUrl || null}
                 onUpload={(url) => setLogoUrl(url)}
                 onRemove={() => setLogoUrl("")}
@@ -651,7 +650,6 @@ export default function SiteSettingsAdmin() {
             <FileUpload
               imageOnly
               maxSizeMB={5}
-              folder="site/hero"
               currentUrl={heroImageUrl || null}
               onUpload={(url) => setHeroImageUrl(url)}
               onRemove={() => setHeroImageUrl("")}
@@ -679,7 +677,6 @@ export default function SiteSettingsAdmin() {
             <FileUpload
               imageOnly
               maxSizeMB={5}
-              folder="site/featured"
               currentUrl={featuredImageUrl || null}
               onUpload={(url) => setFeaturedImageUrl(url)}
               onRemove={() => setFeaturedImageUrl("")}
