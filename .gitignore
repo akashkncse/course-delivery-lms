@@ -3,3 +3,4 @@ node_modules/
 /developer/
 /backend/dist/
 *.tsbuildinfo
+.env
